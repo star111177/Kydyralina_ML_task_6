@@ -1,21 +1,21 @@
 # Task 6 report
 
-Student ID:
-Variant:
+Student ID: S24072633 (Kydyralina Akniet)
+Variant: 1 (24072633 % 4 = 1)
 
 ## Part A — Who will leave?
 
-1. Columns used, and every column left out with its reason:
-2. My estimate of precision at 10 %, and how I got it:
-3. One limit of my model:
+1. Columns used, and every column left out with its reason: I used the columns city, plan, contract, age, tenure, monthly fee, data used, support calls, late payments and outages. All of this is known at the snapshot date. I removed customer_id because it is just a customer number and it says nothing about the customer. I also removed days_since_last_login because it is counted up to the date when the file was exported. For train this is 15 September and for test it is 1 September. In train, by 15 September the customers who left stopped using the app a long time ago, so this column actually gives away the answer. Its correlation with churn is 0.85 and with it the precision goes up to 0.96, which will not happen on new data.
+2. My estimate of precision at 10 %, and how I got it: My estimate of precision at 10% is about 0.56, and the average churn rate is 0.146. I used cross validation with 5 folds and repeated it 3 times with different shuffles, and got 0.572, 0.552 and 0.555. Every customer got a score from a model that did not see this customer in training. So I think this estimate can be trusted.
+3. One limit of my model: The limit of my model is that it was trained only on one period, the summer. If customers behave differently in autumn, for example because of prices or offers from competitors, the precision can be lower.
 
 ## Part B — Customer types, and records to check
 
-1. What I did to the columns before clustering, and why:
-2. How I chose the number of groups, and one line per group:
-3. How I decided which records are suspicious:
+1. What I did to the columns before clustering, and why: Before clustering I removed customer_id and account_number because they are numbers and the distance between them means nothing. I also removed monthly_spend_tg because the spend is almost fully calculated from data, minutes and roaming, and this is the column that the fault broke. I standardized the other columns because minutes are in hundreds and roaming days are in units, and without this the minutes would dominate.
+2. How I chose the number of groups, and one line per group: I tried KMeans with 2 to 8 groups and checked how well the groups are separated from each other. The best result was with 4 groups (0.53), with 3 groups it was 0.47 and with 5 groups it was 0.49. GMM and Ward gave almost the same groups. Group 0 is people who use a lot of internet, about 40 GB, and call little (675 people). Group 1 is people who call a lot, about 900 minutes, and use little internet (592 people). Group 2 is travellers, about 9 roaming days, and they top up their balance most often (395 people). Group 3 is light users, they use little of everything and spend about 3200 tg (338 people).
+3. How I decided which records are suspicious: The bill should follow the tariff, so I found the formula with a robust regression: the bill is about 1520 + 149 per GB + 6 per minute + 219 per roaming day. Then I compared the real bill with the expected bill. For 40 customers the difference was from 2500 to 4500 tg, and for everyone else it was less than 830 tg, so the gap is very clear. I sent these 40. For 29 of them the bill is lower than it should be, and for 11 it is higher.
 
 ## Part C — Support messages
 
-1. My estimate of macro-F1, and how I got it:
-2. The words my model relies on most for each topic, and what that told me:
+1. My estimate of macro-F1, and how I got it: My estimate of macro F1 is about 0.83. I used cross validation with 5 folds. By topic I got account 0.83, billing 0.85, device 0.79, network 0.85. The model looks at which words are in a message and learns which words belong to which topic. Before training I removed the line Ref KZ desk at the end of every message. In train the desk number almost always matches the topic, and with it the score would be 0.99, but in test the desk is random, so the model would make mistakes.
+2. The words my model relies on most for each topic, and what that told me: The most important words for account are app, number, profile, address, registered. For billing they are payment, month, price, billed, discount. For device they are router, modem, hotspot, tablet, sim. For network they are network, website, outage, district, speed. After cleaning, the model looks at the meaning of the problem and not at the desk number. Before cleaning, the most important words were k4, m2, r7, t9, and this is how I understood there was a leak. Mistakes stay in messages that have several topics at once or only say that nothing works.
